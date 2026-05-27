@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nexura - Panel de Gestión Operativa</title>
+  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+  <style>
+    /* RESET Y VARIABLES DE DISEÑO INTERFAZ MODERNA */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    
+    body { 
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
+      background-color: #0f172a; 
+      color: #f1f5f9; 
+      padding: 16px; /* Reducido para pantallas móviles pequeñas */
+      padding-bottom: 60px;
+      line-height: 1.5;
+    }
+    
+    .container { max-width: 1280px; margin: 0 auto; }
+    
+    /* ENCABEZADO Y CONTROL DE NAVEGACIÓN */
+    .header-app {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      padding-bottom: 16px; 
+      margin-bottom: 24px; 
+      border-bottom: 1px solid #1e293b;
+    }
+    
+    /* LOGOTIPO ORIGINAL NEXURA */
+    .logo-nexura {
+      font-size: 28px; /* Ligeramente menor en móvil para evitar saltos de línea */
+      font-weight: 800;
+      letter-spacing: -0.06em;
+      background: linear-gradient(135deg, #38bdf8 0%, #3b82f6 50%, #10b981 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: inline-block;
+    }
+    .logo-sub {
+      font-size: 11px;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.2em;
+      display: block;
+      margin-top: -4px;
+      font-weight: 600;
+    }
+
+    /* BOTONES DE TRANSICIÓN SUPERIORES (3 PESTAÑAS) */
+    .nav-tabs {
+      display: flex;
+      gap: 4px;
+      background: #1e293b;
+      padding: 4px;
+      border-radius: 8px;
+      align-self: stretch; /* Se expande por completo en móviles */
+    }
+
+    .tab-btn {
+      flex: 1; /* Distribuye el espacio equitativamente en móviles */
+      background: transparent;
+      color: #94a3b8;
+      border: none;
+      padding: 10px 8px; /* Más alto para facilitar el toque táctil */
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s ease-in-out;
+      text-align: center;
+    }
+
+    .tab-btn:hover {
+      background: rgba(255, 255, 255, 0.05);
+      color: #ffffff;
+    }
+
+    .tab-btn.active {
+      background: #0f172a;
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    }
+    
+    h2 { 
+      color: #f8fafc; 
+      font-size: 16px; 
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin-top: 24px; 
+      padding-bottom: 8px; 
+      margin-bottom: 16px; 
+    }
+
+    /* VISTAS MODULARES */
+    .app-section {
+      display: none; /* Controlado por JS */
+    }
+
+    .app-section.active {
+      display: block;
+    }
+    
+    /* CONTENEDOR DEL ESCÁNER ÓPTICO DINÁMICO */
+    .scanner-box { 
+      background: #1e293b; 
+      border: 1px solid #334155; 
+      border-radius: 12px; 
+      padding: 16px; 
+      margin-bottom: 24px; 
+      text-align: center;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+    
+    .scanner-title {
+      font-size: 11px; 
+      color: #94a3b8; 
+      display: block; 
+      margin-bottom: 12px; 
+      font-weight: 600; 
+      letter-spacing: 0.05em;
+    }
+
+    /* OPTIMIZACIÓN DE LA CÁMARA PARA MÓVILES */
+    #reader-wrapper {
+      width: 100%;
+      max-width: 500px;
+      height: auto; /* Dinámico para no deformar el feed de la cámara */
+      min-height: 250px;
+      aspect-ratio: 4 / 3; /* Mantiene la proporción correcta en cualquier pantalla */
+      margin: 12px auto;
+      background: #020617; 
+      border-radius: 8px;
+      border: 1px solid #475569;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #reader { 
+      width: 100%; 
+      height: 100%;
+    }
+    
+    #reader video, #reader canvas { 
+      transform: scaleX(-1) !important; 
+      -webkit-transform: scaleX(-1) !important; 
+      -moz-transform: scaleX(-1) !important;
+      object-fit: cover;
+      width: 100% !important;
+      height: 100% !important;
+    }
+    
+    .laser-guide { 
+      position: absolute; 
+      top: 50%; 
+      left: 50%; 
+      transform: translate(-50%, -50%) scaleX(-1); 
+      width: 85%; /* Más adaptable a pantallas angostas */
+      height: 50%; 
+      border: 2px solid #10b981; 
+      box-shadow: 0 0 20px rgba(16, 185, 129, 0.2); 
+      border-radius: 6px; 
+      pointer-events: none; 
+      display: none; 
+      z-index: 10; 
+    }
+    .laser-line { 
+      position: absolute; 
+      top: 50%; 
+      left: 50%; 
+      transform: translate(-50%, -50%); 
+      width: 95%; 
+      height: 2px; 
+      background: #ef4444; 
+      box-shadow: 0 0 8px #ef4444; 
+    }
+
+    /* FORMULARIOS */
+    .form-box { 
+      background: #1e293b; 
+      padding: 20px; 
+      border-radius: 12px; 
+      margin-bottom: 16px; 
+      border: 1px solid #334155; 
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    }
+    .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+    .form-row { display: grid; grid-template-columns: 1fr; gap: 12px; } /* 1 columna por defecto en móvil */
+    
+    label { 
+      font-size: 11px; 
+      color: #38bdf8; 
+      font-weight: 600; 
+      text-transform: uppercase; 
+      letter-spacing: 0.05em; 
+    }
+    
+    input, select { 
+      background: #0f172a; 
+      color: #f8fafc; 
+      padding: 12px 14px; /* Mayor área de toque para dedos */
+      border-radius: 6px; 
+      border: 1px solid #334155; 
+      font-size: 14px; /* Evita que iOS haga zoom automático molesto al enfocar un input */
+      width: 100%; 
+      transition: border-color 0.2s, background-color 0.2s;
+      -webkit-appearance: none; /* Remueve estilos por defecto de móviles */
+    }
+    input:focus, select:focus { 
+      border-color: #38bdf8; 
+      outline: none; 
+      background: #1e293b; 
+    }
+
+    /* INTERRUPTOR SWITCH DINÁMICO */
+    .btn-switch-cam { 
+      color: white; 
+      border: none; 
+      padding: 14px 36px; 
+      border-radius: 8px; 
+      font-weight: 700; 
+      cursor: pointer; 
+      margin: 8px auto; 
+      font-size: 14px; 
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      display: inline-block;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      width: 100%; /* Ancho completo en móvil para pulsar fácilmente */
+      max-width: 200px;
+    }
+    
+    /* Estado Apagado */
+    .btn-switch-cam.estado-off {
+      background: #10b981; 
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.2);
+    }
+    .btn-switch-cam.estado-off:hover { 
+      background: #059669; 
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 8px 25px rgba(16, 185, 129, 0.45);
+    }
+
+    /* Estado Encendido */
+    .btn-switch-cam.estado-on {
+      background: #ef4444; 
+      box-shadow: 0 4px 14px rgba(239, 68, 68, 0.2);
+    }
+    .btn-switch-cam.estado-on:hover { 
+      background: #dc2626; 
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 8px 25px rgba(239, 68, 68, 0.45);
+    }
+    
+    .btn-switch-cam:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none !important;
+      box-shadow: none !important;
+    }
+    
+    /* OTROS BOTONES */
+    .btn { 
+      display: inline-block; 
+      background: #10b981; 
+      color: white; 
+      padding: 10px 16px; /* Más alto para pantallas táctiles */
+      border-radius: 6px; 
+      font-weight: 600; 
+      font-size: 13px; 
+      border: none; 
+      cursor: pointer; 
+      text-align: center; 
+      text-decoration: none;
+      transition: all 0.2s ease-in-out;
+    }
+    .btn:hover { 
+      background: #059669; 
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);
+    }
+    
+    .btn-block { 
+      display: block; 
+      width: 100%; 
+      padding: 14px; 
+      font-size: 13px; 
+      text-transform: uppercase; 
+      letter-spacing: 0.05em; 
+      font-weight: 600; 
+    }
+
+    .btn-flow-transition {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: #3b82f6;
+      color: white;
+      padding: 16px 24px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      width: 100%;
+      border: none;
+      cursor: pointer;
+      margin-top: 24px;
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.15);
+      transition: all 0.2s ease-in-out;
+    }
+    .btn-flow-transition:hover { 
+      background: #2563eb; 
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(59, 130, 246, 0.35);
+    }
+    .btn-flow-transition:active { transform: translateY(0); }
+    
+    /* COMPONENTES */
+    .card { 
+      background: #1e293b; 
+      border-radius: 12px; 
+      padding: 20px; 
+      margin-bottom: 16px; 
+      border: 1px solid #334155;
+      border-left: 4px solid #ef4444; 
+      position: relative; 
+    }
+    
+    .badge { 
+      position: absolute; 
+      top: 20px; 
+      right: 20px; 
+      padding: 4px 8px; 
+      border-radius: 4px; 
+      font-size: 10px; 
+      font-weight: 600; 
+      text-transform: uppercase;
+      background: #0f172a; 
+      border: 1px solid #334155; 
+      color: #94a3b8;
+    }
+    
+    /* TABLAS DINÁMICAS Y RESPONSIVAS */
+    .table-responsive { 
+      width: 100%; 
+      overflow-x: auto; 
+      background: #1e293b; 
+      border-radius: 12px; 
+      margin-bottom: 16px; 
+      border: 1px solid #334155; 
+      -webkit-overflow-scrolling: touch; /* Suaviza el scroll en iOS */
+    }
+    table { width: 100%; border-collapse: collapse; min-width: 100%; }
+    th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid #334155; font-size: 13px; }
+    th { background: #161e2e; color: #94a3b8; font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
+    tr { transition: background-color 0.2s, opacity 0.5s ease; }
+    tr:hover:not(thead tr) { background-color: #243249; }
+    
+    /* ESTADOS FINANCIEROS */
+    .status-fin { 
+      padding: 4px 8px; 
+      border-radius: 6px; 
+      font-size: 11px; 
+      font-weight: 600; 
+      display: inline-block; 
+    }
+    .status-pending { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
+    .status-remembered { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
+    .status-paid { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+    
+    .btn-wa { background: #059669; color: white; }
+    .btn-wa:hover { 
+      background: #047857; 
+      box-shadow: 0 4px 12px rgba(4, 120, 87, 0.4);
+    }
+    .btn-pay { background: #3b82f6; color: white; margin-left: 0px; margin-top: 6px; }
+    
+    /* Ajuste de botones dentro de celdas de tablas para evitar colisiones en móvil */
+    td .btn {
+      display: block;
+      width: 100%;
+      text-align: center;
+      margin-bottom: 4px;
+    }
+
+    /* CONSOLA DE LOGS */
+    .log { 
+      background: #020617; 
+      color: #38bdf8; 
+      padding: 16px; 
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; 
+      border-radius: 8px; 
+      max-height: 200px; 
+      overflow-y: auto; 
+      font-size: 12px; 
+      margin-top: 12px; 
+      border: 1px solid #1e293b; 
+      line-height: 1.6; 
+    }
+    .empty-msg { padding: 32px; text-align: center; color: #64748b; font-style: italic; background: #1e293b; border-radius: 12px; border: 1px solid #334155; }
+    
+    .btn-reset { 
+      background: transparent; 
+      color: #64748b; 
+      border: 1px solid #334155; 
+      padding: 12px 16px; 
+      font-size: 12px; 
+      border-radius: 6px; 
+      cursor: pointer; 
+      margin-top: 20px; 
+      display: block; 
+      width: 100%; /* Botón de reinicio completo en móvil */
+      text-align: center;
+      transition: all 0.2s ease-in-out;
+    }
+    .btn-reset:hover { 
+      background: #ef4444; 
+      color: white; 
+      border-color: #ef4444;
+      box-shadow: 0 4px 12px rgba(239, 68, 68, 0.25);
+    }
+
+    /* ------------------------------------------------------------- */
+    /* MEDIA QUERIES: OPTIMIZACIONES PARA PANTALLAS GRANDES (PC / TABLETS) */
+    /* ------------------------------------------------------------- */
+    @media (min-width: 768px) {
+      body { padding: 40px; }
+      
+      .header-app { 
+        flex-direction: row; 
+        justify-content: space-between; 
+        align-items: center; 
+      }
+
+      .nav-tabs {
+        align-self: flex-start;
+        width: auto;
+      }
+
+      .tab-btn {
+        flex: none;
+        padding: 8px 16px;
+      }
+
+      .form-row { 
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); 
+        gap: 16px; 
+      }
+
+      .btn-switch-cam {
+        width: auto;
+      }
+
+      td .btn {
+        display: inline-block;
+        width: auto;
+        margin-bottom: 0;
+      }
+      .btn-pay {
+        margin-left: 6px;
+        margin-top: 0;
+      }
+
+      .btn-reset {
+        display: inline-block;
+        width: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    
+    <div class="header-app">
+      <div>
+        <span class="logo-nexura">Nexura</span>
+        <span class="logo-sub">Ecosistema operativo</span>
+      </div>
+      <div class="nav-tabs">
+        <button class="tab-btn active" id="tab-link-1" onclick="cambiarSeccion(1)">Vista Principal</button>
+        <button class="tab-btn" id="tab-link-2" onclick="cambiarSeccion(2)">Gestión de Taller</button>
+        <button class="tab-btn" id="tab-link-3" onclick="cambiarSeccion(3)">Gestión de Pago</button>
+      </div>
+    </div>
+
+    <div id="seccion-1" class="app-section active">
+      <div class="scanner-box">
+        <span class="scanner-title">VISOR ÓPTICO PERSISTENTE</span>
+        
+        <button class="btn-switch-cam estado-off" id="btn-switch-optico" onclick="conmutarVisorOptico()">Encender</button>
+        
+        <div id="reader-wrapper">
+          <div id="reader"></div>
+          <div class="laser-guide" id="guia-optica"><div class="laser-line"></div></div>
+        </div>
+      </div>
+
+      <h2>Lista de Productos Activos</h2>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Código Numérico</th>
+              <th>Repuesto / Descripción</th>
+              <th>Clase ABC</th>
+              <th>Stock Disponible</th>
+              <th>Ubicación</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody id="tabla-inventario"></tbody>
+        </table>
+      </div>
+      <div id="mensaje-vacio" class="empty-msg" style="display:none;">No hay productos con stock disponible en este momento.</div>
+
+      <button class="btn-flow-transition" style="background: #10b981; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.15);" onclick="cambiarSeccion(2)">
+        Ir a Gestión de Taller ➔
+      </button>
+    </div>
+
+
+    <div id="seccion-2" class="app-section">
+      <h2>Gestión de Taller</h2>
+      <div id="lista-ots"></div>
+      <div id="mensaje-vacio-taller" class="empty-msg" style="display:none;">No hay órdenes de trabajo activas en este momento.</div>
+
+      <button class="btn-flow-transition" onclick="cambiarSeccion(3)">
+        Ir a Gestión de Pago ➔
+      </button>
+    </div>
+
+
+    <div id="seccion-3" class="app-section">
+      <h2>Mesa de Facturación y Registro de Clientes</h2>
+      <div class="form-box">
+        <div class="form-row">
+          <div class="form-group">
+            <label>N° de Factura</label>
+            <input type="text" id="fac-id" placeholder="Ej: FAC-789">
+          </div>
+          <div class="form-group">
+            <label>Monto de la Deuda</label>
+            <input type="text" id="fac-monto" placeholder="Ej: 620,000">
+          </div>
+          <div class="form-group">
+            <label>Plazo de Vencimiento</label>
+            <select id="fac-vence">
+              <option value="HOY">Vence Hoy</option>
+              <option value="En 5 Días">En 5 Días</option>
+              <option value="En 15 Días">En 15 Días</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="border-top: 1px solid #334155; margin: 20px 0; padding-top: 20px;"></div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Nombre de la Empresa o Cliente</label>
+            <input type="text" id="fac-cliente-nombre" placeholder="Ej: Agrícola El Tambo">
+          </div>
+          <div class="form-group">
+            <label>WhatsApp Comercial Internacional</label>
+            <input type="text" id="fac-cliente-telefono" placeholder="Ej: 56912345678">
+          </div>
+        </div>
+
+        <button class="btn btn-block" style="margin-top: 20px; background: #3b82f6;" onclick="inyectarFacturaDirecta()">Ingresar</button>
+      </div>
+
+      <h2>Ciclo de Cobranza Comercial</h2>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Factura</th>
+              <th>Cliente / Teléfono</th>
+              <th>Monto</th>
+              <th>Vencimiento</th>
+              <th>Estado</th>
+              <th>Acciones de Gestión</th>
+            </tr>
+          </thead>
+          <tbody id="tabla-facturas"></tbody>
+        </table>
+      </div>
+      <div id="mensaje-vacio-facturas" class="empty-msg" style="display:none;">No hay registros de facturación o cobranzas pendientes.</div>
+
+      <button class="btn-flow-transition" style="background: #475569; box-shadow: 0 4px 12px rgba(71, 85, 105, 0.15);" onclick="cambiarSeccion(1)">
+        Home
+      </button>
+    </div>
+
+    <h2>Consola de Eventos e Interpretación Binaria</h2>
+    <div class="log" id="consola-log">Mesa operativa unificada organizada por tres módulos activos.</div>
+    <button class="btn-reset" onclick="reestablecerBaseDeDatos()">Borrar Memoria y Reiniciar Sistema</button>
+
+  </div>
+
+  <script>
+    // CONTROLADOR DE CAMBIO DE PANTALLAS
+    function cambiarSeccion(num) {
+      apagarVideoIninterrumpidoSilencioso();
+
+      document.querySelectorAll('.app-section').forEach(sec => sec.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+
+      document.getElementById(`seccion-${num}`).classList.add('active');
+      document.getElementById(`tab-link-${num}`).classList.add('active');
+      
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    const MINIMO_FIJO = 5;
+    let isProcessing = false;
+    let html5QrCode = null;
+    let camaraEncendida = false; 
+    let localStream = null; 
+
+    // CONTROL DE INICIALIZACIÓN ABSOLUTA EN BLANCO
+    let inventario = [];
+    let facturasInyectadas = [];
+    let tallerActivo = true; // Controla si la OT inicial se renderiza
+
+    if (localStorage.getItem("agrogen_db_v2_initialized") === null) {
+      // Primera carga de la app: inserta las simulaciones base por cortesía inicial
+      inventario = [
+        { sku: "5901234123457", nombre: "Rodamiento Agrícola SKF", abc: "A (Crítico)", stock: 3, ubicacion: "Pasillo 2 - Estante B" },
+        { sku: "7501055304732", nombre: "Filtro de Aire Pro Cummins", abc: "A (Crítico)", stock: 6, ubicacion: "Pasillo 2 - Estante B" }
+      ];
+      facturasInyectadas = [
+        { id: "FAC-455", cliente: "Hospital San Vicente", telefono: "56912345678", monto: "1,200,000", vencimiento: "HOY", estado: "PENDIENTE" }
+      ];
+      tallerActivo = true;
+
+      localStorage.setItem("agrogen_inventario", JSON.stringify(inventario));
+      localStorage.setItem("agrogen_inyectadas", JSON.stringify(facturasInyectadas));
+      localStorage.setItem("agrogen_taller_status", "true");
+      localStorage.setItem("agrogen_db_v2_initialized", "true");
+    } else {
+      // Siguientes cargas o tras un Hard Reset: extrae lo que esté guardado
+      inventario = JSON.parse(localStorage.getItem("agrogen_inventario")) || [];
+      facturasInyectadas = JSON.parse(localStorage.getItem("agrogen_inyectadas")) || [];
+      tallerActivo = localStorage.getItem("agrogen_taller_status") !== "false";
+    }
+
+    function escapeHTML(str) {
+      if (typeof str !== 'string') return str;
+      return str.replace(/[&<>"']/g, function(match) {
+        const escapeMap = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#x27;' };
+        return escapeMap[match];
+      });
+    }
+
+    window.onload = function() {
+      renderTodo();
+    };
+
+    function renderTodo() {
+      renderInventario();
+      renderFacturas();
+      renderOts();
+    }
+
+    function autoGuardar() {
+      localStorage.setItem("agrogen_inventario", JSON.stringify(inventario));
+      localStorage.setItem("agrogen_inyectadas", JSON.stringify(facturasInyectadas));
+      localStorage.setItem("agrogen_taller_status", tallerActivo ? "true" : "false");
+    }
+
+    // LISTADO DE INVENTARIO
+    function renderInventario() {
+      const tablaInv = document.getElementById("tabla-inventario");
+      const msgVacio = document.getElementById("mensaje-vacio");
+      if(!tablaInv) return;
+      tablaInv.innerHTML = "";
+      
+      let productosVisibles = inventario.filter(item => item.stock > 0);
+
+      if (productosVisibles.length === 0) {
+        if(msgVacio) msgVacio.style.display = "block";
+      } else {
+        if(msgVacio) msgVacio.style.display = "none";
+        productosVisibles.forEach(item => {
+          const tr = document.createElement("tr");
+          tr.id = `fila-inv-${item.sku}`;
+          
+          let estiloColor = item.stock <= MINIMO_FIJO ? "#ef4444" : "";
+          let estiloWeight = item.stock <= MINIMO_FIJO ? "600" : "normal";
+
+          tr.innerHTML = `
+            <td><strong style="color:#10b981;"># ${escapeHTML(item.sku)}</strong></td>
+            <td class="cell-nombre"></td>
+            <td class="cell-abc"></td>
+            <td class="cell-stock"></td>
+            <td><small style="color:#94a3b8" class="cell-ubicacion"></small></td>
+            <td><button class="btn btn-despachar" style="background:#ef4444;">Despachar</button></td>
+          `;
+
+          tr.querySelector(".cell-nombre").textContent = item.nombre;
+          tr.querySelector(".cell-abc").textContent = item.abc;
+          
+          const stockCell = tr.querySelector(".cell-stock");
+          stockCell.textContent = `${item.stock} u.`;
+          if (estiloColor) {
+            stockCell.style.color = estiloColor;
+            stockCell.style.fontWeight = estiloWeight;
+          }
+          
+          tr.querySelector(".cell-ubicacion").textContent = item.ubicacion;
+          tr.querySelector(".btn-despachar").onclick = function() { despacharRepuesto(item.sku); };
+
+          tablaInv.appendChild(tr);
+        });
+      }
+    }
+
+    function despacharRepuesto(sku) {
+      inventario = inventario.map(item => {
+        if (item.sku === sku && item.stock > 0) {
+          const nuevoStock = item.stock - 1;
+          log(`NEXURA BODEGA: Despachada 1 unidad. Stock restante de "${item.nombre}": ${nuevoStock} u.`);
+          return { ...item, stock: nuevoStock };
+        }
+        return item;
+      });
+      autoGuardar();
+      renderInventario();
+    }
+
+    // LISTADO DE COBRANZAS
+    function renderFacturas() {
+      const tabla = document.getElementById("tabla-facturas");
+      const msgVacio = document.getElementById("mensaje-vacio-facturas");
+      if(!tabla) return;
+      tabla.innerHTML = "";
+
+      let activas = facturasInyectadas.filter(f => f.estado !== "PAGADO");
+
+      if(activas.length === 0) {
+        if(msgVacio) msgVacio.style.display = "block";
+      } else {
+        if(msgVacio) msgVacio.style.display = "none";
+        activas.forEach(f => {
+          const tr = document.createElement("tr");
+          tr.id = `fila-${f.id}`;
+
+          let colorVence = f.vencimiento === "HOY" ? "#ef4444" : "#94a3b8";
+          let claseEst = f.estado === "PENDIENTE" ? "status-pending" : (f.estado === "RECORDADO" ? "status-remembered" : "status-paid");
+
+          tr.innerHTML = `
+            <td><strong class="cell-id"></strong></td>
+            <td><span class="cell-cliente"></span><br><small style="color:#64748b;">+<span class="cell-telefono"></span></small></td>
+            <td>$<span class="cell-monto"></span></td>
+            <td style="color:${colorVence}; font-weight:600;" class="cell-vence"></td>
+            <td><span class="status-fin ${claseEst}" id="status-${f.id}"></span></td>
+            <td>
+              <button class="btn btn-wa" id="btn-wa-${f.id}">Cobrar</button>
+              <button class="btn btn-pay" id="btn-pay-${f.id}">Conciliar</button>
+            </td>
+          `;
+
+          tr.querySelector(".cell-id").textContent = f.id;
+          tr.querySelector(".cell-cliente").textContent = f.cliente;
+          tr.querySelector(".cell-telefono").textContent = f.telefono;
+          tr.querySelector(".cell-monto").textContent = f.monto;
+          tr.querySelector(".cell-vence").textContent = f.vencimiento;
+          tr.querySelector(`#status-${f.id}`).textContent = f.estado;
+
+          tr.querySelector(`#btn-wa-${f.id}`).onclick = function() { enviarWA(f.id, f.cliente, f.telefono, f.monto, f.vencimiento); };
+          tr.querySelector(`#btn-pay-${f.id}`).onclick = function() { marcarPagadaLocal(f.id); };
+
+          tabla.appendChild(tr);
+        });
+      }
+    }
+
+    function inyectarFacturaDirecta() {
+      const id = document.getElementById("fac-id").value.trim().toUpperCase();
+      let montoRaw = document.getElementById("fac-monto").value.trim();
+      const vencimiento = document.getElementById("fac-vence").value;
+      const cliente = document.getElementById("fac-cliente-nombre").value.trim();
+      let telefonoRaw = document.getElementById("fac-cliente-telefono").value.trim().replace(/\s+/g, '');
+
+      if(id === "" || montoRaw === "" || cliente === "" || telefonoRaw === "") {
+        alert("Por favor complete todos los campos requeridos.");
+        return;
+      }
+
+      const telefonoSanitizado = telefonoRaw.replace(/[^0-9]/g, "");
+      if (telefonoSanitizado.length < 8) {
+        alert("Por favor ingrese un número de WhatsApp internacional válido.");
+        return;
+      }
+
+      let montoLimpio = montoRaw.replace(/[^0-9]/g, "");
+      if (montoLimpio === "") {
+        alert("Por favor ingrese un monto numérico válido.");
+        return;
+      }
+      let montoFormateado = Number(montoLimpio).toLocaleString('es-CL');
+
+      facturasInyectadas.push({ id, cliente, telefono: telefonoSanitizado, monto: montoFormateado, vencimiento, estado: "PENDIENTE" });
+      autoGuardar();
+      renderFacturas();
+
+      log(`NEXURA FINANZAS: Registrada factura ${id} para el cliente ${cliente}.`);
+
+      document.getElementById("fac-id").value = "";
+      document.getElementById("fac-monto").value = "";
+      document.getElementById("fac-cliente-nombre").value = "";
+      document.getElementById("fac-cliente-telefono").value = "";
+    }
+
+    function enviarWA(id, cliente, telefono, monto, vencimiento) {
+      id = String(id).trim(); cliente = String(cliente).trim(); telefono = String(telefono).trim().replace(/['" +]/g, ""); monto = String(monto).trim(); vencimiento = String(vencimiento).trim();
+
+      let saludo = vencimiento === "HOY" 
+        ? `Estimado equipo de ${cliente}, le extendemos un recordatorio preventivo de que su factura ${id} por el monto de $${monto} vence HOY. Agradecemos la gestión oportuna de su pago electrónico. Saludos cordiales, Depto. Finanzas Nexura.`
+        : `Estimado equipo de ${cliente}, compartimos su estado de cuenta corriente pendiente. La factura ${id} por el monto de $${monto} cuenta con una fecha de vencimiento próxima (${vencimiento}). Quedamos atentos a la recepción de su comprobante de transferencia bancaria. Saludos cordiales, Nexura.`;
+
+      let mensajeUrl = encodeURIComponent(saludo);
+      let URL_Destino = `https://web.whatsapp.com/send/?phone=${telefono}&text=${mensajeUrl}`;
+      window.open(URL_Destino, '_blank');
+
+      const badge = document.getElementById(`status-${id}`);
+      if(badge) { badge.className = "status-fin status-remembered"; badge.innerText = "RECORDADO"; }
+      
+      facturasInyectadas = facturasInyectadas.map(f => f.id === id ? { ...f, estado: "RECORDADO" } : f);
+      autoGuardar();
+    }
+
+    function marcarPagadaLocal(id) {
+      id = String(id).trim();
+      const badge = document.getElementById(`status-${id}`);
+      const fila = document.getElementById(`fila-${id}`);
+      const btnWa = document.getElementById(`btn-wa-${id}`);
+      const btnPay = document.getElementById(`btn-pay-${id}`);
+
+      if(badge && fila) {
+        badge.className = "status-fin status-paid";
+        badge.innerText = "PAGADO";
+        if(btnWa) btnWa.style.display = "none";
+        if(btnPay) btnPay.style.display = "none";
+        
+        log(`NEXURA FINANZAS: Factura ${id} pagada con éxito. Limpieza automática iniciada...`);
+        facturasInyectadas = facturasInyectadas.map(f => f.id === id ? { ...f, estado: "PAGADO" } : f);
+
+        setTimeout(() => { fila.style.opacity = "0"; }, 2500);
+        setTimeout(() => {
+          facturasInyectadas = facturasInyectadas.filter(f => f.id !== id);
+          autoGuardar();
+          renderFacturas();
+          log(`SISTEMA NEXURA: Fila ${id} archivada de forma segura.`);
+        }, 3000);
+      }
+    }
+
+    // SECCIÓN DE TALLER (ORDENES DE TRABAJO)
+    function renderOts() {
+      const listaOts = document.getElementById("lista-ots");
+      const msgVacioTaller = document.getElementById("mensaje-vacio-taller");
+      if(!listaOts) return;
+
+      if (!tallerActivo) {
+        listaOts.innerHTML = "";
+        if(msgVacioTaller) msgVacioTaller.style.display = "block";
+      } else {
+        if(msgVacioTaller) msgVacioTaller.style.display = "none";
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <span class="badge">Público</span>
+          <strong class="ot-titulo"></strong><br>
+          <span style="font-size:12px;color:#94a3b8" class="ot-tarea"></span>
+          <button class="btn btn-block btn-taller" style="margin-top:16px; background:#475569;">Iniciar Tarea de Taller</button>
+        `;
+        card.querySelector(".ot-titulo").textContent = "OT-1001 - Hospital San Vicente";
+        card.querySelector(".ot-tarea").textContent = "Tarea: Mantenimiento Crítico de Generador";
+        
+        const btnTaller = card.querySelector(".btn-taller");
+        btnTaller.onclick = function() { 
+          this.innerText = 'En Progreso...'; 
+          log("NEXURA TALLER: Iniciada ejecución técnica de OT-1001.");
+        };
+        
+        listaOts.innerHTML = "";
+        listaOts.appendChild(card);
+      }
+    }
+
+    // INTERRUPTOR ELECTRÓNICO TIPO SWITCH (CÁMARA)
+    async function conmutarVisorOptico() {
+      const boton = document.getElementById("btn-switch-optico");
+      
+      if (!camaraEncendida) {
+        boton.disabled = true;
+        const wrapper = document.getElementById("reader-wrapper");
+        wrapper.innerHTML = '<div id="reader"></div><div class="laser-guide" id="guia-optica"><div class="laser-line"></div></div>';
+        
+        html5QrCode = new Html5Qrcode("reader");
+        
+        try {
+          const originalGetUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+          navigator.mediaDevices.getUserMedia = async function(constraints) {
+            const stream = await originalGetUserMedia(constraints);
+            localStream = stream;
+            return stream;
+          };
+
+          await html5QrCode.start(
+            { facingMode: "environment" }, 
+            { fps: 24, qrbox: { width: 250, height: 130 } }, 
+            (txt) => { procesarCodigoCamara(txt); }, 
+            () => {}
+          );
+          
+          camaraEncendida = true;
+          boton.textContent = "Apagar";
+          boton.className = "btn-switch-cam estado-on";
+          document.getElementById("guia-optica").style.display = "block"; 
+          log("ESCÁNER NEXURA: Entrada de video conectada.");
+        } catch (err) {
+          console.error(err);
+          log("ESCÁNER NEXURA: Error al conectar fuente de video.");
+          ejecutarCorteDeEnergiaUI();
+        } finally {
+          boton.disabled = false;
+        }
+      } else {
+        boton.disabled = true;
+        log("ESCÁNER NEXURA: Cortando energía del lector...");
+
+        if (html5QrCode) { try { html5QrCode.clear(); } catch(e){} html5QrCode = null; }
+        if (localStream) { try { localStream.getTracks().forEach(t => t.stop()); } catch(e){} localStream = null; }
+
+        try {
+          document.querySelectorAll("video, canvas").forEach(el => {
+            if (el.srcObject) { el.srcObject.getTracks().forEach(t => t.stop()); el.srcObject = null; }
+            el.remove();
+          });
+        } catch(e){}
+
+        ejecutarCorteDeEnergiaUI();
+        log("ESCÁNER NEXURA: Energía cortada. Sistema desconectado.");
+      }
+    }
+
+    function ejecutarCorteDeEnergiaUI() {
+      camaraEncendida = false;
+      const boton = document.getElementById("btn-switch-optico");
+      if (boton) { boton.textContent = "Encender"; boton.className = "btn-switch-cam estado-off"; boton.disabled = false; }
+      const wrapper = document.getElementById("reader-wrapper");
+      if (wrapper) wrapper.innerHTML = '<div id="reader"></div><div class="laser-guide" id="guia-optica"><div class="laser-line"></div></div>';
+    }
+
+    function apagarVideoIninterrumpidoSilencioso() {
+      if (camaraEncendida) {
+        if (html5QrCode) { try { html5QrCode.clear(); } catch(e){} html5QrCode = null; }
+        if (localStream) { try { localStream.getTracks().forEach(t => t.stop()); } catch(e){} localStream = null; }
+        try { document.querySelectorAll("video").forEach(v => { if(v.srcObject) v.srcObject.getTracks().forEach(t => t.stop()); v.remove(); }); } catch(e){}
+        ejecutarCorteDeEnergiaUI();
+      }
+    }
+
+    function procesarCodigoCamara(codigo) {
+      if (isProcessing) return;
+      const sku = codigo.trim();
+      isProcessing = true;
+
+      let itemIndex = inventario.findIndex(i => i.sku === sku);
+      if (itemIndex !== -1) {
+        let itemActual = inventario[itemIndex];
+        setTimeout(() => {
+          let cantidadIngresada = prompt(`PRODUCTO EXISTENTE (#${sku}):\n¿Qué cantidad desea añadir al stock disponible actual (${itemActual.stock} u.)?`, "1");
+          if (cantidadIngresada !== null) {
+            let sumatoria = parseInt(cantidadIngresada.trim(), 10);
+            if (!isNaN(sumatoria) && sumatoria > 0) {
+              let nombreIngresado = prompt(`MODIFICAR DESCRIPCIÓN:\nConfirme o edite la descripción:`, itemActual.nombre);
+              let nombreFinal = (nombreIngresado && nombreIngresado.trim() !== "") ? nombreIngresado.trim() : itemActual.nombre;
+
+              let ubicacionIngresada = prompt(`MODIFICAR UBICACIÓN:\nConfirme o edite el casillo/estante:`, itemActual.ubicacion);
+              let ubicacionFinal = (ubicacionIngresada && ubicacionIngresada.trim() !== "") ? ubicacionIngresada.trim() : itemActual.ubicacion;
+
+              inventario = inventario.map((item, idx) => idx === itemIndex ? { sku: item.sku, nombre: nombreFinal, abc: item.abc, stock: item.stock + sumatoria, ubicacion: ubicacionFinal } : item);
+              autoGuardar(); renderInventario();
+              log("ESCÁNER NEXURA: +" + sumatoria + " u. añadidas a \"" + nombreFinal + "\"");
+            }
+          }
+          isProcessing = false;
+        }, 300);
+      } else {
+        log("NUEVO CÓDIGO DETECTADO EN NEXURA: # " + sku);
+        setTimeout(() => {
+          let nombreNuevo = prompt(`NUEVO PRODUCTO ENCONTRADO (#${sku}):\nIngrese el nombre para este repuesto:`);
+          if (nombreNuevo && nombreNuevo.trim() !== "") {
+            let cantidadNueva = prompt(`Ingrese el stock inicial para "${nombreNuevo.trim()}":`, "1");
+            let stockInicial = parseInt(cantidadNueva, 10);
+            if (isNaN(stockInicial) || stockInicial < 1) stockInicial = 1;
+
+            let ubicacionNueva = prompt(`Ingrese la descripción de la ubicación:`, "General");
+            let ubicacionFinal = (ubicacionNueva && ubicacionNueva.trim() !== "") ? ubicacionNueva.trim() : "General";
+
+            inventario.push({ sku, nombre: nombreNuevo.trim(), abc: "A", stock: stockInicial, ubicacion: ubicacionFinal });
+            autoGuardar(); renderInventario();
+            log("NEXURA BODEGA: Registrado nuevo producto \"" + nombreNuevo.trim() + "\".");
+          }
+          isProcessing = false;
+        }, 300);
+      }
+    }
+
+    document.onkeydown = function(e) {
+      if (e.key === "Enter" && document.activeElement.tagName === "INPUT") { inyectarFacturaDirecta(); }
+    };
+
+    // SOLUCIÓN AL BOTÓN REINICIAR: ELIMINACIÓN RADICAL SIN REDUNDANCIA DE SIMULACIÓN
+    function reestablecerBaseDeDatos() {
+      if(confirm("¿Está seguro de que desea borrar TODA la memoria? El sistema quedará completamente en blanco y limpio.")) { 
+        apagarVideoIninterrumpidoSilencioso();
+        
+        // 1. Limpiamos las variables operativas en vivo
+        inventario = [];
+        facturasInyectadas = [];
+        tallerActivo = false;
+
+        // 2. Seteamos estados vacíos permanentes en el LocalStorage
+        localStorage.setItem("agrogen_inventario", JSON.stringify([]));
+        localStorage.setItem("agrogen_inyectadas", JSON.stringify([]));
+        localStorage.setItem("agrogen_taller_status", "false");
+        
+        // El truco maestro: marcamos que la app ya está inicializada para que no vuelva a inyectar las simulaciones al recargar
+        localStorage.setItem("agrogen_db_v2_initialized", "true");
+
+        // 3. Forzar refresco visual inmediato de la interfaz
+        renderTodo();
+
+        // 4. Limpieza del historial de Logs
+        const consola = document.getElementById("consola-log");
+        if(consola) consola.innerHTML = "Memoria del ecosistema Nexura restaurada a cero. Listo para ingreso manual de datos.";
+        
+        log("SISTEMA: Hard Reset completado con éxito. Estado: Limpio.");
+      }
+    }
+
+    function log(texto) {
+      const consola = document.getElementById("consola-log");
+      if(!consola) return;
+      const timestamp = new Date().toLocaleTimeString('es-CL', { hour12: false });
+      const nuevoLog = document.createElement("div");
+      nuevoLog.innerHTML = `[${timestamp}] <span class="log-text"></span>`;
+      nuevoLog.querySelector(".log-text").textContent = texto;
+      consola.insertBefore(nuevoLog, consola.firstChild);
+    }
+  </script>
+</body>
+</html>
